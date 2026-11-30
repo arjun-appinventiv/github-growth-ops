@@ -1,0 +1,34 @@
+diff --git a/optional-skills/autonomous-ai-agents/opencode/SKILL.md b/optional-skills/autonomous-ai-agents/opencode/SKILL.md
+index b6ef8708..922dfd3f 100644
+--- a/optional-skills/autonomous-ai-agents/opencode/SKILL.md
++++ b/optional-skills/autonomous-ai-agents/opencode/SKILL.md
+@@ -155,10 +155,10 @@ OpenCode has a built-in PR command:
+ terminal(command="opencode pr 42", workdir="~/project", pty=true)
+ ```
+ 
+-Or review in a temporary clone for isolation:
++Or review in a temporary clone for isolation. A fresh clone is on the default branch, so fetch and check out the PR head before diffing:
+ 
+ ```
+-terminal(command="REVIEW=$(mktemp -d) && git clone https://github.com/user/repo.git $REVIEW && cd $REVIEW && opencode run 'Review this PR vs main. Report bugs, security risks, test gaps, and style issues.' -f $(git diff origin/main --name-only | head -20 | tr '\n' ' ')", pty=true)
++terminal(command="REVIEW=$(mktemp -d) && git clone https://github.com/user/repo.git $REVIEW && cd $REVIEW && git fetch origin pull/42/head && git checkout --detach FETCH_HEAD && opencode run 'Review this PR vs main. Report bugs, security risks, test gaps, and style issues.' -f $(git diff origin/main...HEAD --name-only | head -20 | tr '\n' ' ')", pty=true)
+ ```
+ 
+ ## Parallel Work Pattern
+diff --git a/website/docs/user-guide/skills/optional/autonomous-ai-agents/autonomous-ai-agents-opencode.md b/website/docs/user-guide/skills/optional/autonomous-ai-agents/autonomous-ai-agents-opencode.md
+index 1cf84266..ddea9c5c 100644
+--- a/website/docs/user-guide/skills/optional/autonomous-ai-agents/autonomous-ai-agents-opencode.md
++++ b/website/docs/user-guide/skills/optional/autonomous-ai-agents/autonomous-ai-agents-opencode.md
+@@ -175,10 +175,10 @@ OpenCode has a built-in PR command:
+ terminal(command="opencode pr 42", workdir="~/project", pty=true)
+ ```
+ 
+-Or review in a temporary clone for isolation:
++Or review in a temporary clone for isolation. A fresh clone is on the default branch, so fetch and check out the PR head before diffing:
+ 
+ ```
+-terminal(command="REVIEW=$(mktemp -d) && git clone https://github.com/user/repo.git $REVIEW && cd $REVIEW && opencode run 'Review this PR vs main. Report bugs, security risks, test gaps, and style issues.' -f $(git diff origin/main --name-only | head -20 | tr '\n' ' ')", pty=true)
++terminal(command="REVIEW=$(mktemp -d) && git clone https://github.com/user/repo.git $REVIEW && cd $REVIEW && git fetch origin pull/42/head && git checkout --detach FETCH_HEAD && opencode run 'Review this PR vs main. Report bugs, security risks, test gaps, and style issues.' -f $(git diff origin/main...HEAD --name-only | head -20 | tr '\n' ' ')", pty=true)
+ ```
+ 
+ ## Parallel Work Pattern
