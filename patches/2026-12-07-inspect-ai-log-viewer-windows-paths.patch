@@ -1,0 +1,95 @@
+diff --git a/src/inspect_ai/analysis/_prepare/log_viewer.py b/src/inspect_ai/analysis/_prepare/log_viewer.py
+index a54b042c7..49dd575b7 100644
+--- a/src/inspect_ai/analysis/_prepare/log_viewer.py
++++ b/src/inspect_ai/analysis/_prepare/log_viewer.py
+@@ -2,6 +2,7 @@ import os
+ from typing import Literal
+ 
+ from inspect_ai._util.file import absolute_file_path
++from inspect_ai._util.platform import is_windows
+ from inspect_ai.analysis._prepare.operation import Operation
+ 
+ 
+@@ -102,8 +103,17 @@ def log_viewer(
+ 
+ 
+ def _normalize_file_path(file: str) -> str:
+-    file = os.path.expanduser(file)
+-    return absolute_file_path(file)
++    """Normalize a log path for matching against url mappings.
++
++    On Windows, local paths may use backslash separators. These are converted
++    to forward slashes so that they match mappings written with either
++    separator and so that the generated viewer URLs use forward slashes.
++    Remote URLs (e.g. `s3://`) are left unchanged.
++    """
++    file = absolute_file_path(os.path.expanduser(file))
++    if is_windows() and "://" not in file:
++        file = file.replace("\\", "/")
++    return file
+ 
+ 
+ def _normalize_log_dir(dir: str) -> str:
+diff --git a/tests/analysis/test_prepare.py b/tests/analysis/test_prepare.py
+index 5c7ccc662..85b26f0d9 100644
+--- a/tests/analysis/test_prepare.py
++++ b/tests/analysis/test_prepare.py
+@@ -1,6 +1,9 @@
+ from pathlib import Path
+ from typing import Any
+ 
++import pytest
++
++import inspect_ai.analysis._prepare.log_viewer as log_viewer_module
+ from inspect_ai.analysis import (
+     evals_df,
+     frontier,
+@@ -50,6 +53,48 @@ def test_prepare_log_viewer():
+     check_log_viewer(df, {"tests/analysis": "https://logs.example.com"}, "/test_logs/")
+ 
+ 
++@pytest.mark.parametrize(
++    "mapping_dir",
++    ["C:\\logs", "C:\\logs\\", "C:/logs", "C:/logs/"],
++)
++@pytest.mark.parametrize("log_sep", ["\\", "/"])
++def test_prepare_log_viewer_windows_paths(
++    monkeypatch: pytest.MonkeyPatch, mapping_dir: str, log_sep: str
++) -> None:
++    import pandas as pd
++
++    monkeypatch.setattr(log_viewer_module, "is_windows", lambda: True)
++
++    logs = [
++        log_sep.join(["C:", "logs", "run1.eval"]),
++        log_sep.join(["C:", "logs", "sub", "run2.eval"]),
++    ]
++    df = prepare(
++        pd.DataFrame({"log": logs}),
++        log_viewer("eval", {mapping_dir: "https://logs.example.com"}),
++    )
++    assert df["log_viewer"].to_list() == [
++        "https://logs.example.com/#/logs/run1.eval",
++        "https://logs.example.com/#/logs/sub/run2.eval",
++    ]
++
++
++def test_prepare_log_viewer_windows_leaves_s3_unchanged(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    import pandas as pd
++
++    monkeypatch.setattr(log_viewer_module, "is_windows", lambda: True)
++
++    df = prepare(
++        pd.DataFrame({"log": ["s3://bucket/logs/sub/run1.eval"]}),
++        log_viewer("eval", {"s3://bucket/logs": "https://logs.example.com"}),
++    )
++    assert df["log_viewer"].to_list() == [
++        "https://logs.example.com/#/logs/sub/run1.eval"
++    ]
++
++
+ def test_score_to_float():
+     df = samples_df(LOGS_DIR / "2025-05-12T20-27-36-04-00_browser.json")
+     df = prepare(df, score_to_float(["score_includes"]))
